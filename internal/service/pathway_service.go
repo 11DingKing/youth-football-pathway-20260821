@@ -374,7 +374,7 @@ func (s *PathwayService) CreateDevelopmentPlan(ctx context.Context, req CreateDe
 	if err != nil {
 		return nil, fmt.Errorf("load assessment: %w", err)
 	}
-	if assessment.AthleteID != req.AthleteID || assessment.Verdict != domain.AssessmentAccepted {
+	if !eligibleAssessment(assessment, req.AthleteID) {
 		return nil, fmt.Errorf("accepted assessment for this athlete is required: %w", domain.ErrValidation)
 	}
 	if req.Program == "" || req.Commitment == "" || !s.clock.Now().Before(req.DueAt) {
