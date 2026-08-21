@@ -436,27 +436,12 @@ func (s *PathwayService) ProposePromotion(ctx context.Context, req ProposePromot
 	if err != nil {
 		return nil, fmt.Errorf("load athlete: %w", err)
 	}
-	if athlete.Status != domain.StatusCompleted {
-		return nil, fmt.Errorf("athlete must be completed before promotion: %w", domain.ErrInvalidTransition)
-	}
 	plans, err := s.store.ListDevelopmentPlansByAthlete(ctx, req.AthleteID)
 	if err != nil {
 		return nil, fmt.Errorf("list development plans: %w", err)
 	}
-	if len(plans) == 0 {
-		return nil, fmt.Errorf("at least one development plan is required: %w", domain.ErrValidation)
-	}
-	found := false
-	for _, plan := range plans {
-		if plan.Status != domain.DevelopmentCompleted {
-			return nil, fmt.Errorf("all development plans must be completed: %w", domain.ErrInvalidTransition)
-		}
-		if plan.ID == req.PlanID {
-			found = true
-		}
-	}
-	if !found {
-		return nil, fmt.Errorf("promotion plan does not belong to athlete: %w", domain.ErrValidation)
+	if !promotionReady(athlete, plans, req.PlanID) {
+		return nil, fmt.Errorf("athlete and promotion plan are not ready: %w", domain.ErrInvalidTransition)
 	}
 	if req.BenefitScope == "" || req.EvidenceRef == "" {
 		return nil, fmt.Errorf("benefit scope and evidence are required: %w", domain.ErrValidation)
