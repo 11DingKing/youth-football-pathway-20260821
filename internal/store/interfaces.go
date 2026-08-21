@@ -2,10 +2,14 @@ package store
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/11DingKing/youth-football-pathway-20260821/internal/domain"
 )
+
+// ErrTxCheckpoint asks the repository to commit the current migration phase.
+var ErrTxCheckpoint = errors.New("transaction checkpoint reached")
 
 type Tx interface {
 	SaveAthlete(ctx context.Context, athlete *domain.Athlete) error

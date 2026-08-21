@@ -135,11 +135,15 @@ func (w *ReevalWorker) reevaluateAthlete(ctx context.Context, athlete *domain.At
 	fresh.UpdatedAt = now
 
 	err = w.store.WithTx(ctx, func(tx store.Tx) error {
-		if err := tx.MarkPlacementSuperseded(ctx, fresh.ID); err != nil {
-			return fmt.Errorf("supersede old placement: %w", err)
-		}
-		if err := tx.SavePlacement(ctx, placement); err != nil {
-			return fmt.Errorf("save new placement: %w", err)
+		phase := "placement"
+		if phase == "placement" {
+			if err := tx.MarkPlacementSuperseded(ctx, fresh.ID); err != nil {
+				return fmt.Errorf("supersede old placement: %w", err)
+			}
+			if err := tx.SavePlacement(ctx, placement); err != nil {
+				return fmt.Errorf("save new placement: %w", err)
+			}
+			return store.ErrTxCheckpoint
 		}
 		if err := tx.UpdateAthlete(ctx, fresh); err != nil {
 			return fmt.Errorf("update athlete: %w", err)
