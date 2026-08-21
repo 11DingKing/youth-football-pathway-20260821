@@ -2,7 +2,6 @@ package dispatch
 
 import (
 	"context"
-	"fmt"
 	"sort"
 
 	"github.com/google/uuid"
@@ -45,7 +44,7 @@ func (a *Selector) Place(ctx context.Context, athlete *domain.Athlete, developme
 	}
 
 	if len(matched) == 0 {
-		return nil, fmt.Errorf("no matching dispatch development_policy for athlete %s: %w", athlete.ID, domain.ErrNoMatchingDevelopmentPolicy)
+		return nil, domain.NewNoMatchingDevelopmentPolicyError(athlete.ID)
 	}
 
 	sort.Slice(matched, func(i, j int) bool {

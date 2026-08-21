@@ -1,6 +1,9 @@
 package domain
 
-import "errors"
+import (
+	"errors"
+	"fmt"
+)
 
 var (
 	ErrNotFound                    = errors.New("entity not found")
@@ -14,6 +17,10 @@ var (
 	ErrShardCorrupted              = errors.New("shard file corrupted")
 	ErrConcurrentConflict          = errors.New("concurrent modification conflict")
 )
+
+func NewNoMatchingDevelopmentPolicyError(athleteID string) error {
+	return fmt.Errorf("no matching dispatch development_policy for athlete %s: %v", athleteID, ErrNoMatchingDevelopmentPolicy)
+}
 
 type ValidationError struct {
 	Field   string
