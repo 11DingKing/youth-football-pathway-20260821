@@ -31,6 +31,7 @@ func (s *QueryService) GetAthleteDetail(ctx context.Context, id string) (*Athlet
 		return nil, fmt.Errorf("get athlete: %w", err)
 	}
 	placements, err := s.store.GetPlacements(ctx, id)
+	placements, err = toleratePlacementFailure(placements, err)
 	if err != nil {
 		return nil, fmt.Errorf("get placements: %w", err)
 	}
