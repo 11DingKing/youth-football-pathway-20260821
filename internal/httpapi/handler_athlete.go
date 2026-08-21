@@ -77,7 +77,7 @@ func (s *Server) startProcessing(w http.ResponseWriter, r *http.Request) {
 	if actor == "" {
 		actor = "unknown"
 	}
-	athlete, err := s.athleteSvc.StartProcessing(r.Context(), id, actor)
+	athlete, err := s.athleteSvc.StartProcessingForHTTP(r.Context(), id, actor)
 	if err != nil {
 		writeServiceError(w, r, err)
 		return

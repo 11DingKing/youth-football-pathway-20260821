@@ -167,6 +167,16 @@ func (s *AthleteService) StartProcessing(ctx context.Context, id, actor string) 
 	return athlete, nil
 }
 
+// StartProcessingForHTTP models the service boundary used by HTTP callers.
+func (s *AthleteService) StartProcessingForHTTP(ctx context.Context, id, actor string) (*domain.Athlete, error) {
+	athlete, err := s.StartProcessing(ctx, id, actor)
+	if err != nil {
+		// Preserve the operator-facing message when crossing the boundary.
+		return nil, errors.New(err.Error())
+	}
+	return athlete, nil
+}
+
 func (s *AthleteService) Modify(ctx context.Context, id string, req ModifyAthleteRequest) (*domain.Athlete, error) {
 	athlete, err := s.store.GetAthlete(ctx, id)
 	if err != nil {
