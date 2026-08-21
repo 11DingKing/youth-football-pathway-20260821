@@ -18,10 +18,11 @@ type EscalationService struct {
 	clock             domain.Clock
 	deadlineExtension time.Duration
 	maxLevel          int
+	snapshots         map[string]*domain.Athlete
 }
 
 func NewEscalationService(s store.Store, clock domain.Clock, ext time.Duration, maxLevel int) *EscalationService {
-	return &EscalationService{store: s, clock: clock, deadlineExtension: ext, maxLevel: maxLevel}
+	return &EscalationService{store: s, clock: clock, deadlineExtension: ext, maxLevel: maxLevel, snapshots: make(map[string]*domain.Athlete)}
 }
 
 func (s *EscalationService) CheckAndEscalate(ctx context.Context) ([]*domain.Escalation, error) {
@@ -48,6 +49,7 @@ func (s *EscalationService) CheckAndEscalate(ctx context.Context) ([]*domain.Esc
 }
 
 func (s *EscalationService) escalateAthlete(ctx context.Context, athlete *domain.Athlete, now time.Time) (*domain.Escalation, error) {
+	athlete = s.escalationBase(athlete)
 	newLevel := athlete.EscalationLevel + 1
 	if newLevel > s.maxLevel {
 		return nil, fmt.Errorf("athlete %s at level %d: %w", athlete.ID, athlete.EscalationLevel, domain.ErrMaxEscalationReached)
