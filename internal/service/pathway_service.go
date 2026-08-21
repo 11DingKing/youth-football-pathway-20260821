@@ -581,8 +581,7 @@ func (s *PathwayService) CompleteGuardianNotice(ctx context.Context, id string, 
 		if receipt.Attempt >= maxAttempts {
 			receipt.Status = domain.GuardianNoticePermanentFailed
 		} else {
-			receipt.Status = domain.GuardianNoticeQueued
-			receipt.NextAttemptAt = now.Add(baseBackoff * time.Duration(1<<min(receipt.Attempt-1, 8)))
+			scheduleGuardianNoticeRetry(receipt, now, baseBackoff)
 		}
 	}
 	err = s.store.WithTx(ctx, func(tx store.Tx) error { return tx.UpdateGuardianNotice(ctx, receipt, expected) })
