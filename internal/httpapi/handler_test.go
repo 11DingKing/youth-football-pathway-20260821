@@ -31,6 +31,11 @@ func setupHTTPTest(t *testing.T) (*httptest.Server, *repo.Store, *clock.Mock) {
 }
 
 func setupHTTPTestWithAuth(t *testing.T, authRequired bool) (*httptest.Server, *repo.Store, *clock.Mock) {
+	ts, st, clk, _ := setupHTTPTestServer(t, authRequired)
+	return ts, st, clk
+}
+
+func setupHTTPTestServer(t *testing.T, authRequired bool) (*httptest.Server, *repo.Store, *clock.Mock, *httpapi.Server) {
 	t.Helper()
 	clk := clock.NewMock()
 	ctx := context.Background()
@@ -67,7 +72,7 @@ func setupHTTPTestWithAuth(t *testing.T, authRequired bool) (*httptest.Server, *
 
 	ts := httptest.NewServer(httpSrv.Handler())
 	t.Cleanup(func() { ts.Close() })
-	return ts, st, clk
+	return ts, st, clk, httpSrv
 }
 
 func postJSONWithToken(t *testing.T, ts *httptest.Server, path, token string, body any) *http.Response {
@@ -129,6 +134,23 @@ func TestCoordinator_HealthzReady(t *testing.T) {
 	var readyz map[string]any
 	require.NoError(t, json.Unmarshal(readBody(t, resp2), &readyz))
 	assert.Equal(t, "ready", readyz["status"])
+}
+
+func TestCoordinator_ReadinessTracksStoppedWorker(t *testing.T) {
+	ts, _, _, app := setupHTTPTestServer(t, false)
+	first, err := http.Get(ts.URL + "/readyz")
+	require.NoError(t, err)
+	require.Equal(t, http.StatusOK, first.StatusCode)
+	first.Body.Close()
+
+	app.ReevalWorker().Stop()
+	second, err := http.Get(ts.URL + "/readyz")
+	require.NoError(t, err)
+	assert.Equal(t, http.StatusServiceUnavailable, second.StatusCode)
+	var body map[string]any
+	require.NoError(t, json.Unmarshal(readBody(t, second), &body))
+	checks := body["checks"].(map[string]any)
+	assert.Equal(t, "not started", checks["reeval_worker"])
 }
 
 func TestCoordinator_AuthLoginMeLogoutLifecycle(t *testing.T) {
