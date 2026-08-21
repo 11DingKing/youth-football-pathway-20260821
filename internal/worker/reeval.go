@@ -40,21 +40,24 @@ func (w *ReevalWorker) sweep(ctx context.Context) error {
 		return fmt.Errorf("get active development_policies: %w: %w", err, ErrDevelopmentPolicyReeval)
 	}
 
-	stale, err := w.collectStaleAthletes(ctx, current)
-	if err != nil {
-		return fmt.Errorf("collect stale athletes: %w: %w", err, ErrDevelopmentPolicyReeval)
+	if len(w.retrySnapshots) == 0 {
+		w.retrySnapshots, err = w.collectStaleAthletes(ctx, current)
+		if err != nil {
+			return fmt.Errorf("collect stale athletes: %w: %w", err, ErrDevelopmentPolicyReeval)
+		}
 	}
-	if len(stale) == 0 {
+	if len(w.retrySnapshots) == 0 {
 		return nil
 	}
 
-	for _, athlete := range stale {
+	for _, cached := range w.retrySnapshots {
 		if err := ctx.Err(); err != nil {
 			return fmt.Errorf("sweep canceled: %w: %w", err, ErrDevelopmentPolicyReeval)
 		}
-		if err := w.reevaluateAthlete(ctx, athlete, development_policies, current); err != nil {
+		snapshot := *cached
+		if err := w.reevaluateSnapshot(ctx, &snapshot, development_policies, current); err != nil {
 			w.failed.Add(1)
-			w.logger.Error().Err(err).Str("athlete_id", athlete.ID).Msg("re-evaluate athlete failed")
+			w.logger.Error().Err(err).Str("athlete_id", cached.ID).Msg("re-evaluate athlete failed")
 		}
 	}
 	return nil
@@ -97,6 +100,14 @@ func (w *ReevalWorker) reevaluateAthlete(ctx context.Context, athlete *domain.At
 	if err != nil {
 		return fmt.Errorf("reload athlete %s: %w", athlete.ID, err)
 	}
+	return w.applyReevaluation(ctx, fresh, development_policies, currentVersion)
+}
+
+func (w *ReevalWorker) reevaluateSnapshot(ctx context.Context, athlete *domain.Athlete, development_policies []*domain.DevelopmentPolicy, currentVersion int) error {
+	return w.applyReevaluation(ctx, athlete, development_policies, currentVersion)
+}
+
+func (w *ReevalWorker) applyReevaluation(ctx context.Context, fresh *domain.Athlete, development_policies []*domain.DevelopmentPolicy, currentVersion int) error {
 	if fresh.DevelopmentPolicyVersion >= currentVersion {
 		w.skipped.Add(1)
 		return nil
