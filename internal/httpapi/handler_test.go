@@ -166,6 +166,24 @@ func TestCoordinator_AuthLoginMeLogoutLifecycle(t *testing.T) {
 	meResp.Body.Close()
 }
 
+func TestCoordinator_CoordinatorCannotCreateDevelopmentPolicy(t *testing.T) {
+	ts, _, clk := setupHTTPTestWithAuth(t, true)
+	loginResp := postJSON(t, ts, "/api/auth/login", `{"username":"coordinator","password":"test-counselor-password"}`)
+	require.Equal(t, http.StatusOK, loginResp.StatusCode)
+	var login struct {
+		Token string `json:"token"`
+	}
+	require.NoError(t, json.Unmarshal(readBody(t, loginResp), &login))
+
+	resp := postJSONWithToken(t, ts, "/api/development_policies", login.Token, map[string]any{
+		"name": "coordinator-selected-pathway", "description": "must remain regulator controlled",
+		"lead_program": "private-club", "is_default": true,
+		"effective_from": clk.Now(), "created_by": "u-counselor",
+	})
+	defer resp.Body.Close()
+	assert.Equal(t, http.StatusForbidden, resp.StatusCode)
+}
+
 func TestCoordinator_TrainingCyclePointAndAthleteEnrollmentWorkflow(t *testing.T) {
 	ts, _, clk := setupHTTPTestWithAuth(t, true)
 

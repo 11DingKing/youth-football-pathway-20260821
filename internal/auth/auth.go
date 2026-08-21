@@ -233,10 +233,20 @@ func (s *Store) Logout(token string, now time.Time) error {
 }
 
 func RequireRole(user User, allowed ...Role) error {
-	for _, role := range allowed {
-		if user.Role == role {
-			return nil
+	for _, granted := range EffectiveRoles(user.Role) {
+		for _, role := range allowed {
+			if granted == role {
+				return nil
+			}
 		}
 	}
 	return ErrForbidden
+}
+
+func EffectiveRoles(role Role) []Role {
+	roles := []Role{role}
+	if role == RoleCoordinator {
+		roles = append(roles, RoleCoach)
+	}
+	return roles
 }
