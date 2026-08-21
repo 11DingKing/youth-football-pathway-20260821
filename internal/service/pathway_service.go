@@ -507,7 +507,9 @@ func (s *PathwayService) QueueGuardianNotice(ctx context.Context, athleteID, gua
 		return nil, fmt.Errorf("guardian_notice identity and channel are required: %w", domain.ErrValidation)
 	}
 	if existing, err := s.store.GetGuardianNoticeByIdentity(ctx, athleteID, guardianHash, channel); err == nil {
-		return existing, nil
+		if reusableGuardianNotice(ctx, s.store, existing) {
+			return existing, nil
+		}
 	} else if !errors.Is(err, domain.ErrNotFound) {
 		return nil, err
 	}
