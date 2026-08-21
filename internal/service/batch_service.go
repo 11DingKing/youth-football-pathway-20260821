@@ -37,13 +37,7 @@ func (s *BatchService) Import(ctx context.Context, req BatchImportRequest) (*dom
 	for i, athleteReq := range req.Athletes {
 		athlete, err := s.athleteSvc.Register(ctx, athleteReq)
 		if err != nil {
-			result.Results = append(result.Results, domain.BatchRowResult{
-				RowIndex:    i,
-				ExternalRef: athleteReq.ExternalRef,
-				Error:       err.Error(),
-			})
-			result.FailureCount++
-			continue
+			return nil, abortBatchRow(i, athleteReq.ExternalRef, err)
 		}
 		result.Results = append(result.Results, domain.BatchRowResult{
 			RowIndex:    i,
