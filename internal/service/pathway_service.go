@@ -216,7 +216,9 @@ func (s *PathwayService) IntakeAthlete(ctx context.Context, athleteID, training_
 		return nil, domain.ValidationError{Field: "source", Message: "must be online, offline or coach"}
 	}
 	if existing, err := s.store.GetAthleteEnrollmentByKey(ctx, training_cycleID, idempotencyKey); err == nil {
-		return existing, nil
+		if replay, done := replayedIntake(existing); done {
+			return replay, nil
+		}
 	} else if !errors.Is(err, domain.ErrNotFound) {
 		return nil, err
 	}
