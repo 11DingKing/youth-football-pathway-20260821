@@ -20,6 +20,7 @@ var ErrDevelopmentPolicyReeval = errors.New("development_policy re-evaluation fa
 var reevaluableStatuses = []domain.AthleteStatus{
 	domain.StatusRegistered,
 	domain.StatusPlaced,
+	domain.StatusCompleted,
 }
 
 const sweepPageSize = 200
@@ -101,7 +102,7 @@ func (w *ReevalWorker) reevaluateAthlete(ctx context.Context, athlete *domain.At
 		w.skipped.Add(1)
 		return nil
 	}
-	if fresh.Status.IsTerminal() {
+	if fresh.Status.LocksRouting() {
 		w.skipped.Add(1)
 		return nil
 	}
@@ -157,6 +158,9 @@ func (w *ReevalWorker) reevaluateAthlete(ctx context.Context, athlete *domain.At
 }
 
 func isReevaluable(s domain.AthleteStatus) bool {
+	if !s.LocksRouting() {
+		return true
+	}
 	for _, r := range reevaluableStatuses {
 		if s == r {
 			return true

@@ -23,6 +23,10 @@ func (s AthleteStatus) IsTerminal() bool {
 	return s == StatusCompleted || s == StatusCancelled
 }
 
+func (s AthleteStatus) LocksRouting() bool {
+	return s == StatusCancelled || s == StatusInProgress || s == StatusEscalated
+}
+
 type Athlete struct {
 	ID                       string        `json:"id"`
 	ExternalRef              string        `json:"external_ref"`
