@@ -85,7 +85,7 @@ func (s *AthleteService) Register(ctx context.Context, req RegisterAthleteReques
 		return nil, fmt.Errorf("check duplicate: %w", err)
 	}
 	if existing != nil {
-		return existing, nil
+		return nil, existingAthleteConflict(existing)
 	}
 
 	now := s.clock.Now()
