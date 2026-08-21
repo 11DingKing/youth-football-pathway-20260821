@@ -29,7 +29,7 @@ const sweepPageSize = 200
 func (w *ReevalWorker) sweep(ctx context.Context) error {
 	current, err := w.store.GetCurrentDevelopmentPolicyVersion(ctx)
 	if err != nil {
-		return fmt.Errorf("get current development_policy version: %w: %w", err, ErrDevelopmentPolicyReeval)
+		return reevalFailure("get current development_policy version", err)
 	}
 	if current == 0 {
 		return nil
@@ -37,12 +37,12 @@ func (w *ReevalWorker) sweep(ctx context.Context) error {
 
 	development_policies, err := w.store.GetActiveDevelopmentPolicies(ctx, w.clock.Now())
 	if err != nil {
-		return fmt.Errorf("get active development_policies: %w: %w", err, ErrDevelopmentPolicyReeval)
+		return reevalFailure("get active development_policies", err)
 	}
 
 	stale, err := w.collectStaleAthletes(ctx, current)
 	if err != nil {
-		return fmt.Errorf("collect stale athletes: %w: %w", err, ErrDevelopmentPolicyReeval)
+		return reevalFailure("collect stale athletes", err)
 	}
 	if len(stale) == 0 {
 		return nil
@@ -50,7 +50,7 @@ func (w *ReevalWorker) sweep(ctx context.Context) error {
 
 	for _, athlete := range stale {
 		if err := ctx.Err(); err != nil {
-			return fmt.Errorf("sweep canceled: %w: %w", err, ErrDevelopmentPolicyReeval)
+			return reevalFailure("sweep canceled", err)
 		}
 		if err := w.reevaluateAthlete(ctx, athlete, development_policies, current); err != nil {
 			w.failed.Add(1)
