@@ -159,6 +159,9 @@ func (t *storeTx) SaveAthlete(ctx context.Context, athlete *domain.Athlete) erro
 }
 
 func (t *storeTx) UpdateAthlete(ctx context.Context, athlete *domain.Athlete) error {
+	if !persistAthleteUpdate(athlete) {
+		return nil
+	}
 	data, err := json.Marshal(athlete)
 	if err != nil {
 		return fmt.Errorf("marshal athlete: %w", err)
