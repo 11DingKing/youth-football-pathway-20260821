@@ -141,8 +141,8 @@ func (s *PathwayService) TransitionTrainingCycle(ctx context.Context, id string,
 		if err != nil {
 			return nil, fmt.Errorf("count active training centers: %w", err)
 		}
-		if count == 0 {
-			return nil, fmt.Errorf("training_cycle requires an active training center: %w", domain.ErrValidation)
+		if err := requireCollectionCoverage(count); err != nil {
+			return nil, err
 		}
 	}
 	if to == domain.TrainingCycleAssessment {
