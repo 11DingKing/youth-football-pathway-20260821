@@ -63,18 +63,6 @@ CREATE TABLE IF NOT EXISTS athlete_enrollments (
 CREATE INDEX IF NOT EXISTS idx_enrollment_center_day ON athlete_enrollments(training_center_id, accepted_at);
 CREATE INDEX IF NOT EXISTS idx_intake_training_cycle_time ON athlete_enrollments(training_cycle_id, accepted_at);
 
-CREATE TRIGGER IF NOT EXISTS trg_enrollment_daily_capacity
-BEFORE INSERT ON athlete_enrollments
-BEGIN
-    SELECT CASE WHEN (
-        SELECT COUNT(*) FROM athlete_enrollments
-        WHERE training_center_id = NEW.training_center_id
-          AND date(accepted_at) = date(NEW.accepted_at)
-    ) >= (
-        SELECT daily_quota FROM training_centers WHERE id = NEW.training_center_id
-    ) THEN RAISE(ABORT, 'training center daily quota reached') END;
-END;
-
 CREATE TABLE IF NOT EXISTS coach_assessments (
     id TEXT PRIMARY KEY,
     athlete_id TEXT NOT NULL REFERENCES athletes(id) ON DELETE RESTRICT,

@@ -93,7 +93,9 @@ func (t *storeTx) InsertCoach(ctx context.Context, v *domain.Coach) error {
 	return t.tx.InsertCoach(ctx, v)
 }
 func (t *storeTx) InsertAthleteEnrollment(ctx context.Context, v *domain.AthleteEnrollment) error {
-	return t.tx.InsertAthleteEnrollment(ctx, v)
+	return t.capacity.Within(func() error {
+		return t.tx.InsertAthleteEnrollment(ctx, v)
+	})
 }
 func (t *storeTx) InsertAssessment(ctx context.Context, v *domain.Assessment) error {
 	return t.tx.InsertAssessment(ctx, v)
